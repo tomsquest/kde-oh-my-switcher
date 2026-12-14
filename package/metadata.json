@@ -1,0 +1,15 @@
+{
+  "KPackageStructure": "KWin/WindowSwitcher",
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Thomas Queste"
+      }
+    ],
+    "Description": "Compact vertical list, windows in a stable order, one key per row",
+    "Icon": "preferences-system-windows-switcher-compact",
+    "Id": "oh-my-switcher",
+    "License": "GPL",
+    "Name": "Oh My Switcher"
+  }
+}
