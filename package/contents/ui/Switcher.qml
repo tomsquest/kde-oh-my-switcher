@@ -110,8 +110,10 @@ Item {
                 return;
             }
             // KWin moved one step from our index, in its own order: replay
-            // that step in the display order.
-            switcher.step((index - switcher.lastSetIndex + m) % m === m - 1 ? -1 : 1);
+            // that step in the display order. With two windows, both
+            // directions land on the same index: take it as forward.
+            const backward = m > 2 && (index - switcher.lastSetIndex + m) % m === m - 1;
+            switcher.step(backward ? -1 : 1);
         }
 
         function onVisibleChanged() {

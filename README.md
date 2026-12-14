@@ -39,3 +39,10 @@ The look, with fake windows, outside KWin (needs the `qml-qt6` package):
 ```bash
 /usr/lib/qt6/bin/qml preview.qml
 ```
+
+## Later
+
+- Reload only during development. `main.qml` reloads `Switcher.qml` and
+  `SwitcherView.qml` under a new URL on each closing: KWin's QML engine keeps
+  a compiled copy per URL until logout. Once the look is settled, put the
+  reload behind a switch, and load the files by type name when it is off.
