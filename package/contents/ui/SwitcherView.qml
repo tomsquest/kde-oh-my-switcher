@@ -20,8 +20,6 @@ Item {
     // One letter per row, from the second one (the first is the previous window)
     property string hintKeys: ""
     property real zoom: 1.25
-    // Small text under the last block, for debugging
-    property string footerText: ""
 
     // Dracula, as Wox's theme
     property color blockColor: "#282a36"
@@ -65,8 +63,6 @@ Item {
             Rectangle {
                 id: block
                 required property var modelData
-                required property int index
-                readonly property bool last: index === view.groups.length - 1
 
                 width: blocks.width
                 height: blockRows.implicitHeight + 2 * view.padding
@@ -164,15 +160,6 @@ Item {
                                 onTapped: view.clicked(rowItem.rowIndex)
                             }
                         }
-                    }
-
-                    Text {
-                        visible: block.last && view.footerText !== ""
-                        width: parent.width
-                        text: view.footerText
-                        color: view.dimTextColor
-                        font.pointSize: Kirigami.Theme.smallFont.pointSize
-                        horizontalAlignment: Text.AlignHCenter
                     }
                 }
             }

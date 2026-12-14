@@ -1,5 +1,5 @@
 /*
- Oh My Switcher: a KWin window switcher (prototype).
+ Oh My Switcher: a KWin window switcher.
 
  - Compact vertical list, derived from KWin's "Compact" layout.
  - Windows shown in a stable order (pinned apps first, then by app name),
@@ -9,9 +9,6 @@
  - Each row of the stable list has a letter: press it to activate that row.
 
  Loaded by main.qml (see there why).
-
- PROTOTYPE: logs to the journal (journalctl --user -f | grep oh-my-switcher)
- and shows a debug footer.
  */
 import QtQuick
 import QtQml
@@ -47,9 +44,6 @@ Item {
     // Before the first step, KWin's index changes are the initial selection
     property bool navStarted: false
 
-    property bool workspaceOk: false
-    property string lastKey: "-"
-
     function log(msg) {
         console.log("[oh-my-switcher] " + msg);
     }
@@ -59,9 +53,7 @@ Item {
         let windows;
         try {
             windows = KWin.Workspace.stackingOrder;
-            workspaceOk = true;
         } catch (e) {
-            workspaceOk = false;
             log("Workspace unavailable: " + e);
             return [];
         }
@@ -109,7 +101,6 @@ Item {
         // window, 1 the previous one.
         const previous = list.find(r => r.modelIndex === (collector.count > 1 ? 1 : 0));
         rows = previous ? [Object.assign({}, previous, { group: "previous" })].concat(list) : list;
-        log("v11 rebuilt: " + rows.map(r => r.modelIndex + ":" + (r.app || "?")).join(", "));
     }
 
     function selectVisual(v) {
@@ -136,7 +127,6 @@ Item {
 
         function onCurrentIndexChanged() {
             const index = tabBox.currentIndex;
-            switcher.log("KWin index " + index + " (ours " + switcher.lastSetIndex + ", started " + switcher.navStarted + ")");
             if (index === switcher.lastSetIndex) {
                 return;
             }
@@ -152,7 +142,6 @@ Item {
         }
 
         function onVisibleChanged() {
-            switcher.log("visible " + tabBox.visible + ", index " + tabBox.currentIndex);
             switcher.navStarted = false;
             if (tabBox.visible) {
                 switcher.open();
@@ -177,8 +166,6 @@ Item {
             property var icon: model.icon
             property bool minimized: model.minimized
             property var windowId: model.windowId
-            Component.onCompleted: switcher.log("row " + index + " roles: " + Object.keys(model).join(" ")
-                + " | windowId " + model.windowId + " | " + model.caption)
         }
     }
 
@@ -226,18 +213,8 @@ Item {
                 property: "hintKeys"
                 value: switcher.hintKeys
             }
-            Binding {
-                target: view.item
-                property: "footerText"
-                value: "v11 · Workspace " + (switcher.workspaceOk ? "ok" : "ABSENT")
-                    + " · touche " + switcher.lastKey
-                    + " · index KWin " + tabBox.currentIndex
-            }
 
             Keys.onPressed: event => {
-                switcher.lastKey = "0x" + event.key.toString(16)
-                    + (event.key >= Qt.Key_A && event.key <= Qt.Key_Z ? " (" + String.fromCharCode(event.key) + ")" : "");
-                switcher.log("key " + switcher.lastKey + " mods " + event.modifiers);
                 if (event.key === Qt.Key_Up) {
                     switcher.step(-1);
                 } else if (event.key === Qt.Key_Down) {

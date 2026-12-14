@@ -36,7 +36,6 @@ Window {
         rows: [Object.assign({}, window.windows[1], { group: "previous" })].concat(window.windows)
         currentIndex: 0
         hintKeys: "NEIOHLUYJ"
-        footerText: "preview"
         onClicked: index => currentIndex = index
 
         Keys.onPressed: event => {
