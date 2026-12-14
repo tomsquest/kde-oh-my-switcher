@@ -17,8 +17,10 @@ Item {
     // {caption, icon, minimized, group}, in display order
     property var rows: []
     property int currentIndex: -1
-    // One letter per row, from the second one (the first is the previous window)
-    property string hintKeys: ""
+    // One letter per row, from the second one (the first is the previous
+    // window). Colemak, right hand: home row from the index finger (N E I O,
+    // then H, the index stretch), then the top row (L U Y J).
+    property string hintKeys: "NEIOHLUYJ"
     property real zoom: 1.25
 
     // Dracula, as Wox's theme
@@ -30,6 +32,15 @@ Item {
     property color accentColor: "#bd93f9"
 
     signal clicked(int index)
+
+    // The row a key selects, or -1
+    function rowForKey(key) {
+        if (key < Qt.Key_A || key > Qt.Key_Z) {
+            return -1;
+        }
+        const row = hintKeys.indexOf(String.fromCharCode(key)) + 1;
+        return row > 0 && row < rows.length ? row : -1;
+    }
 
     readonly property int padding: Kirigami.Units.smallSpacing
     readonly property int rowHeight: Math.round(zoom * (Kirigami.Units.gridUnit + 2 * Kirigami.Units.smallSpacing))

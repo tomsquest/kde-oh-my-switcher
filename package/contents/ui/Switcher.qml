@@ -1,21 +1,9 @@
-/*
- Oh My Switcher: a KWin window switcher.
-
- - Compact vertical list, derived from KWin's "Compact" layout.
- - Windows shown in a stable order (pinned apps first, then by app name),
-   not in KWin's most-recently-used order.
- - A first row, the previous window, selected on open: a single Alt+Tab
-   goes back to it, as usual. The stable list follows.
- - Each row of the stable list has a letter: press it to activate that row.
-
- Loaded by main.qml (see there why).
- */
+// Oh My Switcher: see README.md. Loaded by main.qml, which gives the
+// `tabBox` id.
 import QtQuick
-import QtQml
 import org.kde.plasma.core as PlasmaCore
 import org.kde.kwin as KWin
 
-// Loaded by main.qml, which gives the `tabBox` id.
 Item {
     id: switcher
 
@@ -28,15 +16,11 @@ Item {
         "com.anthropic.Claude",
         "github", // GitHub Copilot's window class
     ]
-    // One letter per row of the stable list, top to bottom. Pressing it
-    // activates the row.
-    // Colemak, right hand: home row from the index finger (N E I O, then
-    // H, the index stretch), then the top row (L U Y J).
-    readonly property string hintKeys: "NEIOHLUYJ"
     // Where the list is centered, as a fraction of the screen width
     readonly property real horizontalPosition: 2 / 3
 
-    // Rows in display order: {modelIndex, caption, icon, minimized, app}
+    // Rows in display order: {modelIndex, caption, icon, minimized, app,
+    // rank, group}
     property var rows: []
     property int visualIndex: -1
     // KWin's index as we last set it: KWin's next Tab moves from there
@@ -48,24 +32,6 @@ Item {
         console.log("[oh-my-switcher] " + msg);
     }
 
-    // The desktop file id and the window class of a window
-    function idsOf(windowId) {
-        let windows;
-        try {
-            windows = KWin.Workspace.stackingOrder;
-        } catch (e) {
-            log("Workspace unavailable: " + e);
-            return [];
-        }
-        for (const w of windows) {
-            if (String(w.internalId) === String(windowId)) {
-                return [w.desktopFileName, w.resourceClass].filter(id => id);
-            }
-        }
-        log("no window matches windowId " + windowId);
-        return [];
-    }
-
     function rank(ids) {
         const lower = ids.map(id => id.toLowerCase());
         const i = pinnedApps.findIndex(app => lower.includes(app.toLowerCase()));
@@ -75,22 +41,29 @@ Item {
     // Rows 1..n: the stable list. Row 0: the previous window, which is
     // also somewhere in the stable list.
     function rebuild() {
+        // The model has no app role: take it from KWin's window
+        const windows = new Map(Array.from(KWin.Workspace.stackingOrder, w => [String(w.internalId), w]));
         const list = [];
         for (let i = 0; i < collector.count; i++) {
             const o = collector.objectAt(i);
             if (!o) {
                 continue;
             }
-            const ids = idsOf(o.windowId);
+            const w = windows.get(String(o.windowId));
+            if (!w) {
+                log("no window matches windowId " + o.windowId);
+            }
+            // The desktop file id and the window class
+            const ids = w ? [w.desktopFileName, w.resourceClass].filter(id => id) : [];
             const rowRank = rank(ids);
             list.push({
-                modelIndex: o.idx,
+                modelIndex: i,
                 caption: o.caption,
                 icon: o.icon,
                 minimized: o.minimized,
                 app: ids.join("/"),
                 rank: rowRank,
-                // A separator is drawn where the group changes
+                // Each group gets a block of its own
                 group: rowRank < pinnedApps.length ? "pinned" : "others",
             });
         }
@@ -118,7 +91,7 @@ Item {
     function step(delta) {
         const n = rows.length;
         if (n > 0) {
-            selectVisual(((visualIndex < 0 ? 0 : visualIndex) + delta + n) % n);
+            selectVisual((visualIndex + delta + n) % n);
         }
     }
 
@@ -161,7 +134,6 @@ Item {
         id: collector
         model: tabBox.model
         delegate: QtObject {
-            property int idx: index
             property string caption: model.caption
             property var icon: model.icon
             property bool minimized: model.minimized
@@ -208,22 +180,14 @@ Item {
                 property: "currentIndex"
                 value: switcher.visualIndex
             }
-            Binding {
-                target: view.item
-                property: "hintKeys"
-                value: switcher.hintKeys
-            }
 
             Keys.onPressed: event => {
                 if (event.key === Qt.Key_Up) {
                     switcher.step(-1);
                 } else if (event.key === Qt.Key_Down) {
                     switcher.step(1);
-                } else if (event.key >= Qt.Key_A && event.key <= Qt.Key_Z) {
-                    const row = switcher.hintKeys.indexOf(String.fromCharCode(event.key)) + 1;
-                    if (row > 0 && row < switcher.rows.length) {
-                        switcher.activate(row);
-                    }
+                } else if (view.item?.rowForKey(event.key) >= 0) {
+                    switcher.activate(view.item.rowForKey(event.key));
                 } else {
                     return;
                 }

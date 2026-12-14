@@ -35,7 +35,6 @@ Window {
         // The previous window first, then the stable list
         rows: [Object.assign({}, window.windows[1], { group: "previous" })].concat(window.windows)
         currentIndex: 0
-        hintKeys: "NEIOHLUYJ"
         onClicked: index => currentIndex = index
 
         Keys.onPressed: event => {
@@ -46,11 +45,8 @@ Window {
                 currentIndex = (currentIndex + 1) % n;
             } else if (event.key === Qt.Key_Backtab || event.key === Qt.Key_Up) {
                 currentIndex = (currentIndex - 1 + n) % n;
-            } else if (event.key >= Qt.Key_A && event.key <= Qt.Key_Z) {
-                const row = hintKeys.indexOf(String.fromCharCode(event.key)) + 1;
-                if (row > 0 && row < n) {
-                    currentIndex = row;
-                }
+            } else if (rowForKey(event.key) !== -1) {
+                currentIndex = rowForKey(event.key);
             } else {
                 return;
             }
