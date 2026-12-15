@@ -9,7 +9,7 @@
     "Description": "Compact vertical list, windows in a stable order, one key per row",
     "Icon": "preferences-system-windows-switcher-compact",
     "Id": "oh-my-switcher",
-    "License": "GPL",
+    "License": "MIT",
     "Name": "Oh My Switcher"
   }
 }
