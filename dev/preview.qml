@@ -1,57 +1,52 @@
 /*
  Preview of the switcher's look with fake windows, outside KWin:
-   /usr/lib/qt6/bin/qml preview.qml
+   /usr/lib/qt6/bin/qml dev/preview.qml
  Tab/Down, Shift+Tab/Up: move. Letters: select their row. Escape: quit.
  */
 import QtQuick
-import "package/contents/ui"
+import "../package/contents/ui"
+import "../package/contents/ui/logic.js" as Logic
 
 Window {
     id: window
 
+    // In most-recently-used order
     readonly property var windows: [
         {
             caption: "For You | Mixcloud — Mozilla Firefox",
             icon: "firefox",
-            app: "firefox",
-            group: "pinned"
+            ids: ["firefox"]
         },
         {
             caption: "~",
             icon: "com.mitchellh.ghostty",
-            app: "com.mitchellh.ghostty",
-            group: "pinned"
+            ids: ["com.mitchellh.ghostty"]
         },
         {
             caption: "voicy – src/main.rs",
             icon: "intellij-idea",
-            app: "jetbrains-idea",
-            group: "pinned"
+            ids: ["jetbrains-idea"]
         },
         {
             caption: "Claude",
             icon: "claude",
-            app: "com.anthropic.Claude",
-            group: "pinned"
+            ids: ["com.anthropic.Claude"]
         },
         {
             caption: "Documents — Dolphin",
             icon: "system-file-manager",
-            app: "org.kde.dolphin",
-            group: "others"
+            ids: ["org.kde.dolphin"]
         },
         {
             caption: "Unsaved* — Spectacle",
             icon: "spectacle",
-            app: "org.kde.spectacle",
-            group: "others",
+            ids: ["org.kde.spectacle"],
             minimized: true
         },
         {
             caption: "Task Switcher — System Settings",
             icon: "systemsettings",
-            app: "systemsettings",
-            group: "others"
+            ids: ["systemsettings"]
         },
     ]
 
@@ -62,16 +57,19 @@ Window {
     flags: Qt.FramelessWindowHint
     title: "Switcher preview"
 
+    Config {
+        id: config
+    }
+
     SwitcherView {
         id: view
+        keys: config.keys
+        zoom: config.zoom
         anchors.centerIn: parent
         width: implicitWidth
         height: implicitHeight
         focus: true
-        // The previous window first, then the stable list
-        rows: [Object.assign({}, window.windows[1], {
-                group: "previous"
-            })].concat(window.windows)
+        rows: Logic.buildRows(window.windows, ["firefox", "com.mitchellh.ghostty", "jetbrains-idea", "com.anthropic.Claude"])
         currentIndex: 0
         onClicked: index => currentIndex = index
 

@@ -3,15 +3,13 @@
 A KWin window switcher (Alt+Tab layout) for KDE Plasma 6: a compact
 vertical list where windows keep their place.
 
-- Windows in a stable order: pinned apps first, then the others by name.
+- Windows in a stable order: pinned apps first, then the others by name. The
+  windows of an app go from the oldest to the newest.
 - First row: the previous window, selected on opening. A single Alt+Tab
   still goes back to it.
 - One key per row: press it to jump to that window.
 
-Prototype: settings (pinned apps, keys, colors) are properties at the top of
-the QML files.
-
-## Install (development)
+## Install
 
 Link the package into KWin's layouts:
 
@@ -24,32 +22,74 @@ Then pick "Oh My Switcher" in System Settings > Window Management > Task
 Switcher. To try it next to the current switcher, pick it in the Alternative
 tab and give it a shortcut of its own.
 
-KWin caches the layout until logout: `main.qml` reloads the rest on each
-closing, so an edit shows from the second opening on. An edit to `main.qml`
-itself needs a logout.
+KWin keeps the code in memory: log out to apply a new version.
 
-Logs:
+## Configure
+
+It works without any configuration. To change something, create
+`~/.config/oh-my-switcherrc`, with only the lines you need. An edit applies the
+next time the switcher opens.
+
+```ini
+[General]
+; Apps shown first, in this order. Default: none
+pinnedApps=firefox, com.mitchellh.ghostty
+; One letter per row, from the second one. Default: the right hand, home row
+; first. For Colemak: NEIOHLUYJ
+keys=JKLHUIOPN
+; Center of the list, from 0 (left) to 1 (right) of the screen
+horizontalPosition=0.5
+; Size of the list, from 0.5 to 4. The rows get smaller when they do not all fit
+zoom=1
+
+[Icons]
+; app=icon name, the app as KWin spells it or in lowercase
+firefox-dev=firefox-devedition
+; GitHub Copilot
+github=github
+```
+
+An app is its desktop file name or its window class. To find them, run this and
+click the window (`desktopFile` and `resourceClass`):
+
+```bash
+qdbus6 org.kde.KWin /KWin org.kde.KWin.queryWindowInfo
+```
+
+### A yellow W instead of the icon
+
+That is KWin's default icon: it found no desktop file named after the app. Set
+its icon under `[Icons]`.
+
+## Develop
+
+Try the switcher in a KWin of its own, in a window, where Ctrl+Tab opens it.
+Each run loads the current code, with your configuration, without logging out:
+
+```bash
+dev/kwin.sh
+dev/kwin.sh konsole "kcalc" "dolphin /tmp"   # with these apps
+```
+
+Only Wayland apps work there.
+
+Or only its look, with fake windows (on Ubuntu, needs `qml-qt6`). Tab/Down and
+Shift+Tab/Up move, a letter or a click selects its row, Escape quits:
+
+```bash
+/usr/lib/qt6/bin/qml dev/preview.qml
+```
+
+Logs of the installed switcher:
 
 ```bash
 journalctl --user -f | grep oh-my-switcher
 ```
 
-## Preview
+### Format, lint and test
 
-The look, with fake windows, outside KWin. On Ubuntu:
-
-```bash
-sudo apt install qml-qt6
-/usr/lib/qt6/bin/qml preview.qml
-```
-
-Tab/Down and Shift+Tab/Up move, a letter or a click selects its row, Escape
-quits. Only `SwitcherView.qml` is used here: test the rest in KWin.
-
-## Format and lint
-
-On commit, [lefthook](https://lefthook.dev) runs `qmlformat` then `qmllint` on
-the staged QML files. Enable it once per clone:
+On commit, [lefthook](https://lefthook.dev) runs `qmlformat`, `qmllint` and the
+tests of `tests/`. Enable it once per clone:
 
 ```bash
 sudo apt install qt6-declarative-dev-tools
@@ -61,10 +101,3 @@ On all the files:
 ```bash
 lefthook run pre-commit --all-files
 ```
-
-## Later
-
-- Reload only during development. `main.qml` reloads `Switcher.qml` and
-  `SwitcherView.qml` under a new URL on each closing: KWin's QML engine keeps
-  a compiled copy per URL until logout. Once the look is settled, put the
-  reload behind a switch, and load the files by type name when it is off.

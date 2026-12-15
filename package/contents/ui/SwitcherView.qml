@@ -1,5 +1,5 @@
 /*
- The switcher's look, without KWin: also loaded by ../../../preview.qml
+ The switcher's look, without KWin: also loaded by dev/preview.qml
  with fake windows.
 
  One block per group of rows (previous window, pinned apps, other apps),
@@ -12,6 +12,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import "logic.js" as Logic
 
 Item {
     id: view
@@ -19,11 +20,12 @@ Item {
     // {caption, icon, minimized, group}, in display order
     property var rows: []
     property int currentIndex: -1
-    // One letter per row, from the second one (the first is the previous
-    // window). Colemak, right hand: home row from the index finger (N E I O,
-    // then H, the index stretch), then the top row (L U Y J).
-    property string hintKeys: "NEIOHLUYJ"
-    property real zoom: 1.25
+    // One letter per row, from the second one
+    property string keys: ""
+    property real zoom: 1
+    // With too many rows for this height, they get smaller: all of them stay
+    // visible
+    property real maxHeight: Infinity
 
     // Dracula, as Wox's theme
     property color blockColor: "#282a36"
@@ -37,36 +39,25 @@ Item {
 
     // The row a key selects, or -1
     function rowForKey(key) {
-        if (key < Qt.Key_A || key > Qt.Key_Z) {
-            return -1;
-        }
-        const row = hintKeys.indexOf(String.fromCharCode(key)) + 1;
-        return row > 0 && row < rows.length ? row : -1;
+        return Logic.rowForKey(key >= Qt.Key_A && key <= Qt.Key_Z ? String.fromCharCode(key) : "", keys, rows.length);
     }
 
     readonly property int padding: Kirigami.Units.smallSpacing
-    readonly property int rowHeight: Math.round(zoom * (Kirigami.Units.gridUnit + 2 * Kirigami.Units.smallSpacing))
-    readonly property real fontSize: Kirigami.Theme.defaultFont.pointSize * zoom
+    readonly property int baseRowHeight: Kirigami.Units.gridUnit + 2 * Kirigami.Units.smallSpacing
+    // The height of everything but the rows
+    readonly property int blocksPadding: groups.length * 2 * padding + Math.max(0, groups.length - 1) * blockSpacing
+    readonly property int rowHeight: Math.max(1, Math.min(Math.round(zoom * baseRowHeight), Math.floor((maxHeight - blocksPadding) / Math.max(1, rows.length))))
+    readonly property real rowZoom: Math.min(zoom, rowHeight / baseRowHeight)
+    readonly property real fontSize: Kirigami.Theme.defaultFont.pointSize * rowZoom
     readonly property int blockSpacing: Kirigami.Units.largeSpacing
     readonly property int radius: Kirigami.Units.cornerRadius
 
-    // Consecutive rows of the same group: [{start, count}]
-    readonly property var groups: {
-        const result = [];
-        rows.forEach((row, i) => {
-            if (i === 0 || rows[i - 1].group !== row.group) {
-                result.push({
-                    start: i,
-                    count: 0
-                });
-            }
-            result[result.length - 1].count++;
-        });
-        return result;
-    }
+    readonly property var groups: Logic.groupRows(rows)
 
     implicitWidth: Kirigami.Units.gridUnit * 30 * zoom
-    implicitHeight: blocks.implicitHeight
+    // Computed, not blocks.implicitHeight: the column lays itself out later, and
+    // the dialog would keep the previous height
+    implicitHeight: rows.length * rowHeight + blocksPadding
 
     Column {
         id: blocks
@@ -93,13 +84,13 @@ Item {
                     width: block.width - 2 * view.padding
 
                     Repeater {
-                        model: block.modelData.count
+                        model: block.modelData.rows.length
 
                         Item {
                             id: rowItem
                             required property int index
                             readonly property int rowIndex: block.modelData.start + index
-                            readonly property var row: view.rows[rowIndex]
+                            readonly property var row: block.modelData.rows[index]
                             readonly property bool current: rowIndex === view.currentIndex
 
                             width: blockRows.width
@@ -136,7 +127,7 @@ Item {
 
                                 // The shortcut, as a keycap
                                 Rectangle {
-                                    readonly property string key: rowItem.rowIndex === 0 ? "↩" : view.hintKeys.charAt(rowItem.rowIndex - 1).toLowerCase()
+                                    readonly property string key: rowItem.rowIndex === 0 ? "↩" : Logic.keyForRow(rowItem.rowIndex, view.keys).toLowerCase()
 
                                     // Hidden, not removed: the icons stay aligned
                                     opacity: key !== "" ? 1 : 0
@@ -158,8 +149,8 @@ Item {
                                 }
                                 Kirigami.Icon {
                                     source: rowItem.row.icon
-                                    Layout.preferredWidth: Kirigami.Units.iconSizes.small * view.zoom
-                                    Layout.preferredHeight: Kirigami.Units.iconSizes.small * view.zoom
+                                    Layout.preferredWidth: Kirigami.Units.iconSizes.small * view.rowZoom
+                                    Layout.preferredHeight: Kirigami.Units.iconSizes.small * view.rowZoom
                                 }
                                 Text {
                                     text: rowItem.row.minimized ? "(" + rowItem.row.caption + ")" : rowItem.row.caption
