@@ -50,7 +50,7 @@ Window {
         },
     ]
 
-    // As pinnedApps=firefox:F, com.mitchellh.ghostty:T, jetbrains-idea, ...
+    // As pinnedApps=firefox:f, com.mitchellh.ghostty:t, jetbrains-idea, ...
     readonly property var pinned: [
         {
             app: "firefox",
@@ -100,8 +100,8 @@ Window {
                 currentIndex = (currentIndex + 1) % n;
             } else if (event.key === Qt.Key_Backtab || event.key === Qt.Key_Up) {
                 currentIndex = (currentIndex - 1 + n) % n;
-            } else if (rowForKey(event.key) !== -1) {
-                currentIndex = rowForKey(event.key);
+            } else if (Logic.rowForKey(rows, event.key) !== -1) {
+                currentIndex = Logic.rowForKey(rows, event.key);
             } else {
                 return;
             }

@@ -13,13 +13,11 @@
 // Rows 1..n: the stable list. Row 0: the previous window, which is also
 // somewhere in the stable list.
 function buildRows(windows, pinned, keys) {
-    const pinnedApps = pinned.map(item => item.app.toLowerCase());
     const list = windows.map((w, i) => {
         if (!w) {
             return null;
         }
-        const ids = w.ids.map(id => id.toLowerCase());
-        const found = pinnedApps.findIndex(app => ids.includes(app));
+        const found = pinned.findIndex(item => isApp(w.ids, item.app));
         return {
             modelIndex: i,
             id: w.id,
@@ -41,6 +39,11 @@ function buildRows(windows, pinned, keys) {
     assignKeys(list, pinned, keys);
     const previous = list.find(row => row.modelIndex === 1) ?? list[0];
     return previous ? [Object.assign({}, previous, { group: "previous", key: "" })].concat(list) : list;
+}
+
+// Whether an app, as named in the config, is one of these ids: case ignored
+function isApp(ids, app) {
+    return ids.some(id => id.toLowerCase() === app.toLowerCase());
 }
 
 // Sets the key of each row, or "". The first window of a pinned app gets the
@@ -93,4 +96,28 @@ function clamp(value, min, max) {
 // windows, both directions land on the same index: take it as forward.
 function stepDirection(from, to, count) {
     return count > 2 && (to - from + count) % count === count - 1 ? -1 : 1;
+}
+
+// The letter of a Qt key code, or ""
+function letterOf(key) {
+    return key >= 0x41 && key <= 0x5a ? String.fromCharCode(key) : "";
+}
+
+// The row a key selects, or -1
+function rowForKey(rows, key) {
+    const letter = letterOf(key);
+    return letter === "" ? -1 : rows.findIndex(row => row.key === letter);
+}
+
+// The pinned app a key launches when it selects no row, or undefined
+function pinnedForKey(pinned, key) {
+    const letter = letterOf(key);
+    return letter === "" ? undefined : pinned.find(item => item.key === letter);
+}
+
+// The one of these desktop files that has this name, with or without its
+// extension, case ignored, or undefined
+function desktopFile(files, name) {
+    const wanted = name.toLowerCase().replace(/\.desktop$/, "") + ".desktop";
+    return files.find(file => file.toLowerCase() === wanted);
 }

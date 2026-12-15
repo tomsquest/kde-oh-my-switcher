@@ -94,10 +94,21 @@ QtObject {
         console.warn("[oh-my-switcher] oh-my-switcherrc: " + message);
     }
 
-    // The icon set for one of these app ids, as is or in lowercase, or ""
+    // The value set for an app in a section, as is or in lowercase, or ""
+    function appValue(section, app) {
+        return store.value(section + "/" + app, "") || store.value(section + "/" + app.toLowerCase(), "");
+    }
+
+    // The desktop file to launch for a pinned app: set under [Launch] when it is
+    // not named after the app
+    function desktopIdFor(app) {
+        return appValue("Launch", app) || app;
+    }
+
+    // The icon set for one of these app ids, or ""
     function iconFor(ids) {
         for (const id of ids) {
-            const icon = store.value("Icons/" + id, "") || store.value("Icons/" + id.toLowerCase(), "");
+            const icon = appValue("Icons", id);
             if (icon) {
                 return icon;
             }

@@ -90,11 +90,6 @@ TestCase {
         verify(frames.count < 10, "it stops: " + frames.count + " frames");
     }
 
-    function test_rowForKey() {
-        compare(view.rowForKey(Qt.Key_E), 2);
-        compare(view.rowForKey(Qt.Key_Escape), -1);
-    }
-
     function test_click() {
         clicked.clear();
         mouseClick(view, view.width / 2, view.height - view.rowHeight / 2);

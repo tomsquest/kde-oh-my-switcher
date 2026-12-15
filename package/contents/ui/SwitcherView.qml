@@ -35,11 +35,6 @@ Item {
 
     signal clicked(int index)
 
-    // The row a key selects, or -1
-    function rowForKey(key) {
-        return key >= Qt.Key_A && key <= Qt.Key_Z ? rows.findIndex(row => row.key === String.fromCharCode(key)) : -1;
-    }
-
     readonly property int padding: Kirigami.Units.smallSpacing
     readonly property int baseRowHeight: Kirigami.Units.gridUnit + 2 * Kirigami.Units.smallSpacing
     // The height of everything but the rows

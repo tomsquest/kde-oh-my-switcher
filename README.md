@@ -34,11 +34,12 @@ next time the switcher opens.
 ```ini
 [General]
 ; Apps shown first, in this order. Default: none
-; With app:letter, the letter always leads to this app
-pinnedApps=firefox:F, com.mitchellh.ghostty:T, org.kde.dolphin
+; With app:letter, the letter always leads to this app, and launches it when it
+; has no window
+pinnedApps=firefox:f, com.mitchellh.ghostty:t, org.kde.dolphin
 ; The letters of the other rows, from top to bottom. Default: the right hand,
-; home row first. For Colemak: NEIOHLUYMKJ
-keys=JKLHUIOPN
+; home row first. For Colemak: neiohluymkj
+keys=jklhuiopn
 ; Center of the list, from 0 (left) to 1 (right) of the screen
 horizontalPosition=0.5
 ; Size of the list, from 0.5 to 4. The rows get smaller when they do not all fit
@@ -49,6 +50,11 @@ zoom=1
 firefox-dev=firefox-devedition
 ; GitHub Copilot
 github=github
+
+[Launch]
+; app=desktop file name, when it is not the name of the app. With or without
+; .desktop
+github=GitHub Copilot
 ```
 
 When an app with its own letter has several windows, the oldest one gets it, and

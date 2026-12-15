@@ -62,6 +62,13 @@ TestCase {
         compare(pinned(config), ["a:A", "b:", "c:", "d:B", "my:app:", "my:app:X"]);
     }
 
+    function test_desktopId() {
+        const config = load("config-full.ini");
+        compare(config.desktopIdFor("github"), "GitHub Copilot");
+        compare(config.desktopIdFor("GitHub"), "GitHub Copilot");
+        compare(config.desktopIdFor("firefox"), "firefox");
+    }
+
     function test_iconCase() {
         const config = load("config-full.ini");
         compare(config.iconFor(["com.anthropic.Claude"]), "claude");

@@ -138,4 +138,43 @@ TestCase {
         // The same letter whatever the other windows
         compare(keys([win("a"), win("closed"), win("q")]), ["", "J", "C", "K"]);
     }
+
+    function test_rowForKey() {
+        const rows = build([win("a"), win("b"), win("c")], [], "JK");
+        compare(Logic.rowForKey(rows, Qt.Key_K), 2);
+        compare(Logic.rowForKey(rows, Qt.Key_L), -1);
+        // Not the rows without a letter
+        compare(Logic.rowForKey(rows, Qt.Key_Escape), -1);
+    }
+
+    function test_pinnedForKey() {
+        const pinned = [
+            {
+                app: "none",
+                key: ""
+            },
+            {
+                app: "firefox",
+                key: "F"
+            },
+        ];
+        compare(Logic.pinnedForKey(pinned, Qt.Key_F).app, "firefox");
+        compare(Logic.pinnedForKey(pinned, Qt.Key_G), undefined);
+        compare(Logic.pinnedForKey(pinned, Qt.Key_Escape), undefined);
+    }
+
+    function test_isApp() {
+        verify(Logic.isApp(["org.kde.dolphin", "dolphin"], "Dolphin"));
+        verify(Logic.isApp(["com.anthropic.Claude"], "com.anthropic.claude"));
+        verify(!Logic.isApp(["firefox-dev"], "firefox"));
+        verify(!Logic.isApp([], "firefox"));
+    }
+
+    function test_desktopFile() {
+        const files = ["firefox.desktop", "GitHub Copilot.desktop"];
+        compare(Logic.desktopFile(files, "firefox"), "firefox.desktop");
+        compare(Logic.desktopFile(files, "Firefox"), "firefox.desktop");
+        compare(Logic.desktopFile(files, "GitHub Copilot.desktop"), "GitHub Copilot.desktop");
+        compare(Logic.desktopFile(files, "fire"), undefined);
+    }
 }

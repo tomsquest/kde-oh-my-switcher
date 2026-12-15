@@ -22,6 +22,17 @@ KWin.TabBoxSwitcher {
         id: config
     }
 
+    // Without Plasma's module, only launching is lost
+    Loader {
+        id: launcher
+        source: "Launcher.qml"
+    }
+
+    // The desktop file id and the window class
+    function idsOf(w) {
+        return [w.desktopFileName, w.resourceClass].filter(id => id);
+    }
+
     function rebuild() {
         // The model has no app role: take it from KWin's window
         const kwinWindows = Array.from(KWin.Workspace.windows); // qmllint disable unqualified
@@ -40,8 +51,7 @@ KWin.TabBoxSwitcher {
             if (!w) {
                 console.warn("[oh-my-switcher] no window matches windowId " + id);
             }
-            // The desktop file id and the window class
-            const ids = w ? [w.desktopFileName, w.resourceClass].filter(id => id) : [];
+            const ids = w ? idsOf(w) : [];
             windows.push({
                 id: id,
                 caption: o.caption,
@@ -64,6 +74,29 @@ KWin.TabBoxSwitcher {
     function activate(v) {
         selectVisual(v);
         tabBox.model.activate(rows[v].modelIndex);
+    }
+
+    // The letter of a pinned app without a row: launch it, or go to its oldest
+    // window when KWin left it out of the list, as on another desktop
+    function launch(app) {
+        const windows = Array.from(KWin.Workspace.windows); // qmllint disable unqualified
+        const open = windows.find(w => w.normalWindow && !w.skipSwitcher && Logic.isApp(idsOf(w), app));
+        close(windows);
+        if (open) {
+            KWin.Workspace.activeWindow = open; // qmllint disable unqualified
+        } else {
+            launcher.item?.launch(config.desktopIdFor(app));
+        }
+    }
+
+    // Closes the list and stays on the active window: otherwise KWin would go to
+    // the selected one. Without an active window, KWin restores the last one.
+    function close(windows) {
+        const minimized = windows.filter(w => w.minimized);
+        lastSetIndex = 0;
+        tabBox.currentIndex = 0;
+        tabBox.model.activate(0);
+        minimized.forEach(w => w.minimized = true);
     }
 
     function step(delta) {
@@ -171,12 +204,16 @@ KWin.TabBoxSwitcher {
             }
 
             Keys.onPressed: event => {
+                const row = Logic.rowForKey(tabBox.rows, event.key);
+                const pinned = Logic.pinnedForKey(config.pinned, event.key);
                 if (event.key === Qt.Key_Up) {
                     tabBox.step(-1);
                 } else if (event.key === Qt.Key_Down) {
                     tabBox.step(1);
-                } else if (view.rowForKey(event.key) !== -1) {
-                    tabBox.activate(view.rowForKey(event.key));
+                } else if (row !== -1) {
+                    tabBox.activate(row);
+                } else if (pinned) {
+                    tabBox.launch(pinned.app);
                 } else {
                     return;
                 }
