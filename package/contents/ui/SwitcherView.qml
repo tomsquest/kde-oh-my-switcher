@@ -59,6 +59,39 @@ Item {
     // the dialog would keep the previous height
     implicitHeight: rows.length * rowHeight + blocksPadding
 
+    // With the NVIDIA driver, KWin sometimes shows an older frame of the list.
+    // Nothing changes between two steps, so it would stay, with the wrong row
+    // selected: draw a few more frames to replace it.
+    onCurrentIndexChanged: redraw.restart()
+    onRowsChanged: redraw.restart()
+
+    FrameAnimation {
+        id: redraw
+        onTriggered: {
+            view.Window.window?.update();
+            if (currentFrame >= 5) {
+                stop();
+            }
+        }
+    }
+
+    // On opening, count them from the first frame shown: the window may take
+    // longer than that to appear
+    Connections {
+        property bool opening: false
+
+        target: view.Window.window
+        function onVisibleChanged() {
+            opening = view.Window.window.visible;
+        }
+        function onFrameSwapped() {
+            if (opening) {
+                opening = false;
+                redraw.restart();
+            }
+        }
+    }
+
     Column {
         id: blocks
         width: view.width

@@ -58,7 +58,6 @@ KWin.TabBoxSwitcher {
         visualIndex = v;
         lastSetIndex = rows[v].modelIndex;
         tabBox.currentIndex = lastSetIndex;
-        redraw.restart();
     }
 
     // Select first: otherwise KWin's index change would be taken for a step
@@ -100,7 +99,8 @@ KWin.TabBoxSwitcher {
         config.load();
         rebuild();
         if (rows.length > 0) {
-            selectVisual(Logic.initialRow(tabBox.currentIndex, collector.count));
+            // A window without a row: fewer rows than KWin has windows
+            selectVisual(Math.min(Logic.initialRow(tabBox.currentIndex, collector.count), rows.length - 1));
         }
         Qt.callLater(() => {
             navStarted = true;
@@ -159,19 +159,6 @@ KWin.TabBoxSwitcher {
             // KWin forwards here the keys other than its own shortcuts,
             // without modifiers.
             focus: true
-
-            // With the NVIDIA driver, KWin sometimes shows an older frame of the
-            // list. Nothing changes between two steps, so it would stay, with the
-            // wrong row selected: draw a few more frames to replace it.
-            FrameAnimation {
-                id: redraw
-                onTriggered: {
-                    dialog.update();
-                    if (currentFrame >= 5) {
-                        stop();
-                    }
-                }
-            }
 
             SwitcherView {
                 id: view

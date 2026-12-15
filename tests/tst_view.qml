@@ -18,6 +18,7 @@ TestCase {
     }
 
     function init() {
+        view.currentIndex = 0;
         view.zoom = 1;
         view.maxHeight = Infinity;
         view.rows = ["previous", "pinned", "others", "others"].map((group, i) => ({
@@ -70,6 +71,23 @@ TestCase {
         failOnWarning(/TypeError/);
         view.rows = view.rows.slice(0, 1);
         compare(texts(view), ["↩", "window 0"]);
+    }
+
+    SignalSpy {
+        id: frames
+        target: view.Window.window
+        signalName: "frameSwapped"
+    }
+
+    // One frame would be enough to draw the step: see redraw in SwitcherView
+    function test_redrawAfterStep() {
+        // Once the frames of init are drawn
+        wait(300);
+        frames.clear();
+        view.currentIndex = 1;
+        wait(300);
+        verify(frames.count >= 5, frames.count + " frames");
+        verify(frames.count < 10, "it stops: " + frames.count + " frames");
     }
 
     function test_rowForKey() {
