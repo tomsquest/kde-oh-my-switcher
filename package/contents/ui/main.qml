@@ -51,7 +51,7 @@ KWin.TabBoxSwitcher {
                 order: order
             });
         }
-        rows = Logic.buildRows(windows, config.pinnedApps);
+        rows = Logic.buildRows(windows, config.pinned, config.keys);
     }
 
     function selectVisual(v) {
@@ -165,7 +165,6 @@ KWin.TabBoxSwitcher {
                 anchors.fill: parent
                 rows: tabBox.rows
                 currentIndex: tabBox.visualIndex
-                keys: config.keys
                 zoom: config.zoom
                 maxHeight: tabBox.screenGeometry.height * 0.9
                 onClicked: index => tabBox.activate(index)

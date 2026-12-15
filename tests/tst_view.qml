@@ -13,7 +13,6 @@ TestCase {
         id: view
         width: implicitWidth
         height: implicitHeight
-        keys: "NE"
         currentIndex: 0
     }
 
@@ -25,7 +24,8 @@ TestCase {
                     caption: "window " + i,
                     icon: "",
                     minimized: i === 2,
-                    group: group
+                    group: group,
+                    key: ["", "N", "E", ""][i]
                 }));
         // The new rows are only in place, for a click, once drawn
         waitForRendering(view);

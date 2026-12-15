@@ -7,7 +7,8 @@ vertical list where windows keep their place.
   windows of an app go from the oldest to the newest.
 - First row: the previous window, selected on opening. A single Alt+Tab
   still goes back to it.
-- One key per row: press it to jump to that window.
+- One key per row: press it to jump to that window, or give an app its own
+  letter.
 
 ## Install
 
@@ -33,9 +34,10 @@ next time the switcher opens.
 ```ini
 [General]
 ; Apps shown first, in this order. Default: none
-pinnedApps=firefox, com.mitchellh.ghostty
-; One letter per row, from the second one. Default: the right hand, home row
-; first. For Colemak: NEIOHLUYJ
+; With app:letter, the letter always leads to this app
+pinnedApps=firefox:F, com.mitchellh.ghostty:T, org.kde.dolphin
+; The letters of the other rows, from top to bottom. Default: the right hand,
+; home row first. For Colemak: NEIOHLUYMKJ
 keys=JKLHUIOPN
 ; Center of the list, from 0 (left) to 1 (right) of the screen
 horizontalPosition=0.5
@@ -48,6 +50,11 @@ firefox-dev=firefox-devedition
 ; GitHub Copilot
 github=github
 ```
+
+When an app with its own letter has several windows, the oldest one gets it, and
+the others get one of `keys`. Its letter stays reserved while the app is closed:
+put enough other letters in `keys`, or the last rows have none. Do not use the letter of the shortcut that opens
+the switcher: it selects the next row.
 
 An app is its desktop file name or its window class. To find them, run this and
 click the window (`desktopFile` and `resourceClass`):

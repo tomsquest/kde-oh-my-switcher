@@ -6,18 +6,20 @@
 //   windows: [{id, caption, icon, minimized, ids, order}], ids being the
 //            desktop file id and the window class, and order the place among
 //            the windows of the same app. null: no row for this index
-//   pinnedApps: ids of the apps shown first, case ignored
-// Returns [{modelIndex, id, caption, icon, minimized, group}], and the sort keys.
+//   pinned: [{app, key}], the apps shown first: an id, case ignored, and the
+//           app's own letter, or ""
+//   keys: the letters of the other rows, in order
+// Returns [{modelIndex, id, caption, icon, minimized, group, key}], and the sort keys.
 // Rows 1..n: the stable list. Row 0: the previous window, which is also
 // somewhere in the stable list.
-function buildRows(windows, pinnedApps) {
-    const pinned = pinnedApps.map(app => app.toLowerCase());
+function buildRows(windows, pinned, keys) {
+    const pinnedApps = pinned.map(item => item.app.toLowerCase());
     const list = windows.map((w, i) => {
         if (!w) {
             return null;
         }
         const ids = w.ids.map(id => id.toLowerCase());
-        const found = pinned.findIndex(app => ids.includes(app));
+        const found = pinnedApps.findIndex(app => ids.includes(app));
         return {
             modelIndex: i,
             id: w.id,
@@ -31,10 +33,25 @@ function buildRows(windows, pinnedApps) {
             group: found === -1 ? "others" : "pinned"
         };
     }).filter(row => row);
-    // Not by caption: it changes, and the windows would change places
-    list.sort((a, b) => a.rank - b.rank || a.app.localeCompare(b.app) || a.order - b.order);
+    // Not by caption: it changes, and the windows would change places. A pinned
+    // app may have windows with several ids: only by age, for its letter to stay
+    // on the oldest one.
+    const byApp = (a, b) => a.group === "pinned" ? 0 : a.app.localeCompare(b.app);
+    list.sort((a, b) => a.rank - b.rank || byApp(a, b) || a.order - b.order);
+    assignKeys(list, pinned, keys);
     const previous = list.find(row => row.modelIndex === 1) ?? list[0];
-    return previous ? [Object.assign({}, previous, { group: "previous" })].concat(list) : list;
+    return previous ? [Object.assign({}, previous, { group: "previous", key: "" })].concat(list) : list;
+}
+
+// Sets the key of each row, or "". The first window of a pinned app gets the
+// app's own letter. The other rows never do, even when the app is closed: the
+// letter would not always lead to the same app.
+function assignKeys(list, pinned, keys) {
+    const free = Array.from(keys).filter(key => !pinned.some(item => item.key === key));
+    list.forEach((row, i) => {
+        const first = i === 0 || list[i - 1].rank !== row.rank;
+        row.key = (first && pinned[row.rank]?.key) || (free.shift() ?? "");
+    });
 }
 
 // Consecutive rows of the same group: [{start, rows}], start being the index of
@@ -76,15 +93,4 @@ function clamp(value, min, max) {
 // windows, both directions land on the same index: take it as forward.
 function stepDirection(from, to, count) {
     return count > 2 && (to - from + count) % count === count - 1 ? -1 : 1;
-}
-
-// The key of a row, or "": the first row (the previous window) has none.
-function keyForRow(row, keys) {
-    return keys.charAt(row - 1);
-}
-
-// The row a key selects, or -1.
-function rowForKey(letter, keys, rowCount) {
-    const row = letter === "" ? 0 : keys.toUpperCase().indexOf(letter.toUpperCase()) + 1;
-    return row > 0 && row < rowCount ? row : -1;
 }

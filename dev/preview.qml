@@ -50,6 +50,26 @@ Window {
         },
     ]
 
+    // As pinnedApps=firefox:F, com.mitchellh.ghostty:T, jetbrains-idea, ...
+    readonly property var pinned: [
+        {
+            app: "firefox",
+            key: "F"
+        },
+        {
+            app: "com.mitchellh.ghostty",
+            key: "T"
+        },
+        {
+            app: "jetbrains-idea",
+            key: ""
+        },
+        {
+            app: "com.anthropic.Claude",
+            key: "C"
+        },
+    ]
+
     width: view.width + 100
     height: view.height + 100
     visible: true
@@ -63,13 +83,12 @@ Window {
 
     SwitcherView {
         id: view
-        keys: config.keys
         zoom: config.zoom
         anchors.centerIn: parent
         width: implicitWidth
         height: implicitHeight
         focus: true
-        rows: Logic.buildRows(window.windows, ["firefox", "com.mitchellh.ghostty", "jetbrains-idea", "com.anthropic.Claude"])
+        rows: Logic.buildRows(window.windows, window.pinned, config.keys)
         currentIndex: 0
         onClicked: index => currentIndex = index
 

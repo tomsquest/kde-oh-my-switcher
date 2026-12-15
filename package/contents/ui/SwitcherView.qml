@@ -17,11 +17,9 @@ import "logic.js" as Logic
 Item {
     id: view
 
-    // {caption, icon, minimized, group}, in display order
+    // {caption, icon, minimized, group, key}, in display order
     property var rows: []
     property int currentIndex: -1
-    // One letter per row, from the second one
-    property string keys: ""
     property real zoom: 1
     // With too many rows for this height, they get smaller: all of them stay
     // visible
@@ -39,7 +37,7 @@ Item {
 
     // The row a key selects, or -1
     function rowForKey(key) {
-        return Logic.rowForKey(key >= Qt.Key_A && key <= Qt.Key_Z ? String.fromCharCode(key) : "", keys, rows.length);
+        return key >= Qt.Key_A && key <= Qt.Key_Z ? rows.findIndex(row => row.key === String.fromCharCode(key)) : -1;
     }
 
     readonly property int padding: Kirigami.Units.smallSpacing
@@ -160,7 +158,7 @@ Item {
 
                                 // The shortcut, as a keycap
                                 Rectangle {
-                                    readonly property string key: rowItem.rowIndex === 0 ? "↩" : Logic.keyForRow(rowItem.rowIndex, view.keys).toLowerCase()
+                                    readonly property string key: rowItem.rowIndex === 0 ? "↩" : rowItem.row.key.toLowerCase()
 
                                     // Hidden, not removed: the icons stay aligned
                                     opacity: key !== "" ? 1 : 0

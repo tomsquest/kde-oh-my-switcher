@@ -10,11 +10,10 @@ QtObject {
 
     // Apps shown first, in this order: desktop file id or window class,
     // case ignored. The other apps follow, sorted by name.
-    // A list, or a string when there is a single app
-    readonly property var pinnedApps: [].concat(read("pinnedApps", [])).map(app => app.trim()).filter(app => app)
-    // One letter per row, from the second one (the first is the previous
-    // window). By default the right hand, home row first: the same keys on
-    // QWERTY, AZERTY and QWERTZ.
+    // [{app, key}], key being the app's own letter, or ""
+    readonly property var pinned: parsePinned()
+    // The letters of the other rows, in order. By default the right hand, home
+    // row first: the same keys on QWERTY, AZERTY and QWERTZ.
     readonly property string keys: letters("keys", "JKLHUIOPN")
     // Where the list is centered, as a fraction of the screen width
     readonly property real horizontalPosition: number("horizontalPosition", 0.5, 0, 1)
@@ -48,6 +47,37 @@ QtObject {
             return fallback;
         }
         return Logic.clamp(value, min, max);
+    }
+
+    // "app" or "app:letter". An app id may contain ":" too: more than two
+    // characters after the last one are a part of it, not a mistyped letter.
+    function parsePinned() {
+        const used = [];
+        // A list, or a string when there is a single app
+        const items = [].concat(read("pinnedApps", [])).map(text => {
+            const [, app, letter] = text.match(/^(.*):\s*(\S{0,2})\s*$/) ?? [null, text, undefined];
+            return {
+                app: app.trim(),
+                letter: letter
+            };
+        });
+        return items.filter(item => item.app).map(item => {
+            const {
+                app,
+                letter
+            } = item;
+            const key = letter?.toUpperCase() ?? "";
+            const valid = /^[A-Z]$/.test(key) && !used.includes(key);
+            if (valid) {
+                used.push(key);
+            } else if (letter !== undefined) {
+                warn("pinnedApps takes one letter from A to Z per app, each one once: " + app + ":" + letter);
+            }
+            return {
+                app: app,
+                key: valid ? key : ""
+            };
+        });
     }
 
     // Each letter once: the second row with it could not be reached

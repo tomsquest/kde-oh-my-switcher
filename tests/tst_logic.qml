@@ -16,18 +16,26 @@ TestCase {
         };
     }
 
+    // From "app" or "app:letter"
+    function build(windows, pinned, keys) {
+        return Logic.buildRows(windows, (pinned ?? []).map(text => ({
+                    app: text.split(":")[0],
+                    key: text.split(":")[1] ?? ""
+                })), keys ?? "");
+    }
+
     function captions(rows) {
         return rows.map(row => row.caption).join(" ");
     }
 
     function test_previousWindowFirstThenStableOrder() {
         const a = win("a"), b = win("b"), c = win("c");
-        compare(captions(Logic.buildRows([c, a, b], [])), "a a b c");
-        compare(captions(Logic.buildRows([a, b, c], [])), "b a b c");
+        compare(captions(build([c, a, b])), "a a b c");
+        compare(captions(build([a, b, c])), "b a b c");
     }
 
     function test_pinnedAppsFirst() {
-        const rows = Logic.buildRows([win("a"), win("b"), win("Y"), win("z")], ["z", "y"]);
+        const rows = build([win("a"), win("b"), win("Y"), win("z")], ["z", "y"]);
         compare(captions(rows), "b z Y a b");
         compare(rows.map(row => row.group), ["previous", "pinned", "pinned", "others", "others"]);
     }
@@ -35,16 +43,16 @@ TestCase {
     function test_pinnedByAnyId() {
         const w = win("desktop-file");
         w.ids.push("window-class");
-        compare(Logic.buildRows([win("a"), w], ["window-class"])[1].caption, "desktop-file");
+        compare(build([win("a"), w], ["window-class"])[1].caption, "desktop-file");
     }
 
     function test_sameAppOldestFirst() {
-        compare(captions(Logic.buildRows([win("a", "new", 2), win("a", "old", 1)], [])), "old old new");
-        compare(captions(Logic.buildRows([win("a", "A", 2), win("a", "Z", 1)], [])), "Z Z A");
+        compare(captions(build([win("a", "new", 2), win("a", "old", 1)])), "old old new");
+        compare(captions(build([win("a", "A", 2), win("a", "Z", 1)])), "Z Z A");
     }
 
     function test_missingWindow() {
-        const rows = Logic.buildRows([win("c"), null, win("b")], []);
+        const rows = build([win("c"), null, win("b")]);
         compare(rows.map(row => row.modelIndex), [2, 2, 0]);
     }
 
@@ -58,7 +66,7 @@ TestCase {
     }
 
     function test_rowAfterRebuild() {
-        const rows = Logic.buildRows([win("a"), win("b"), win("d")], []);
+        const rows = build([win("a"), win("b"), win("d")]);
         compare(captions(rows), "b a b d");
         // Moved, first row, and gone
         compare(Logic.rowAfterRebuild(rows, win("b"), 3), 2);
@@ -68,13 +76,13 @@ TestCase {
     }
 
     function test_rowsKeepKWinIndexes() {
-        const rows = Logic.buildRows([win("c"), win("a"), win("b")], []);
+        const rows = build([win("c"), win("a"), win("b")]);
         compare(rows.map(row => row.modelIndex), [1, 1, 2, 0]);
     }
 
     function test_fewWindows() {
-        compare(Logic.buildRows([], []), []);
-        compare(captions(Logic.buildRows([win("a")], [])), "a a");
+        compare(build([]), []);
+        compare(captions(build([win("a")])), "a a");
     }
 
     function test_groups() {
@@ -109,17 +117,25 @@ TestCase {
         compare(Logic.stepDirection(0, 1, 2), 1);
     }
 
-    function test_keyForRow() {
-        compare(["", "J", "K", ""].map((key, row) => Logic.keyForRow(row, "JK")), ["", "J", "K", ""]);
-        compare(Logic.rowForKey(Logic.keyForRow(2, "JK"), "JK", 3), 2);
+    function test_keys() {
+        const keys = letters => build([win("a"), win("b"), win("c")], [], letters).map(row => row.key);
+        compare(keys("JKL"), ["", "J", "K", "L"]);
+        // None left for the last one
+        compare(keys("JK"), ["", "J", "K", ""]);
     }
 
-    function test_rowForKey() {
-        // Three rows: the previous window, J and K
-        compare(Logic.rowForKey("J", "JKL", 3), 1);
-        compare(Logic.rowForKey("k", "JKL", 3), 2);
-        compare(Logic.rowForKey("L", "JKL", 3), -1);
-        compare(Logic.rowForKey("Z", "JKL", 3), -1);
-        compare(Logic.rowForKey("", "JKL", 3), -1);
+    function test_pinnedKeys() {
+        const keys = windows => build(windows, ["p:P", "q", "closed:C"], "JCKL").map(row => row.key);
+        // p, q, a: C stays for the closed app
+        compare(keys([win("a"), win("p"), win("q")]), ["", "P", "J", "K"]);
+        // The oldest p, p, q, a
+        compare(keys([win("a"), win("p", "new", 2), win("p", "old", 1), win("q")]), ["", "P", "J", "K", "L"]);
+        // The oldest p, even with several ids
+        const older = win("z", "older", 1), newer = win("b", "newer", 2);
+        older.ids.push("p");
+        newer.ids.push("p");
+        compare(captions(build([win("a"), newer, older], ["p:P"])), "newer older newer a");
+        // The same letter whatever the other windows
+        compare(keys([win("a"), win("closed"), win("q")]), ["", "J", "C", "K"]);
     }
 }
