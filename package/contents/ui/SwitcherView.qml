@@ -7,6 +7,8 @@
  Plasma theme: its popup background is translucent, made for the blur that
  KWin only adds behind a whole popup.
  */
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
@@ -53,7 +55,10 @@ Item {
         const result = [];
         rows.forEach((row, i) => {
             if (i === 0 || rows[i - 1].group !== row.group) {
-                result.push({ start: i, count: 0 });
+                result.push({
+                    start: i,
+                    count: 0
+                });
             }
             result[result.length - 1].count++;
         });
@@ -131,8 +136,7 @@ Item {
 
                                 // The shortcut, as a keycap
                                 Rectangle {
-                                    readonly property string key: rowItem.rowIndex === 0 ? "↩"
-                                        : (view.hintKeys[rowItem.rowIndex - 1] || "").toLowerCase()
+                                    readonly property string key: rowItem.rowIndex === 0 ? "↩" : view.hintKeys.charAt(rowItem.rowIndex - 1).toLowerCase()
 
                                     // Hidden, not removed: the icons stay aligned
                                     opacity: key !== "" ? 1 : 0

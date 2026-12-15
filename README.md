@@ -16,11 +16,13 @@ the QML files.
 Link the package into KWin's layouts:
 
 ```bash
+mkdir -p ~/.local/share/kwin/tabbox
 ln -s "$PWD/package" ~/.local/share/kwin/tabbox/oh-my-switcher
 ```
 
 Then pick "Oh My Switcher" in System Settings > Window Management > Task
-Switcher (main or alternative switcher).
+Switcher. To try it next to the current switcher, pick it in the Alternative
+tab and give it a shortcut of its own.
 
 KWin caches the layout until logout: `main.qml` reloads the rest on each
 closing, so an edit shows from the second opening on. An edit to `main.qml`
@@ -34,10 +36,30 @@ journalctl --user -f | grep oh-my-switcher
 
 ## Preview
 
-The look, with fake windows, outside KWin (needs the `qml-qt6` package):
+The look, with fake windows, outside KWin. On Ubuntu:
 
 ```bash
+sudo apt install qml-qt6
 /usr/lib/qt6/bin/qml preview.qml
+```
+
+Tab/Down and Shift+Tab/Up move, a letter or a click selects its row, Escape
+quits. Only `SwitcherView.qml` is used here: test the rest in KWin.
+
+## Format and lint
+
+On commit, [lefthook](https://lefthook.dev) runs `qmlformat` then `qmllint` on
+the staged QML files. Enable it once per clone:
+
+```bash
+sudo apt install qt6-declarative-dev-tools
+lefthook install
+```
+
+On all the files:
+
+```bash
+lefthook run pre-commit --all-files
 ```
 
 ## Later

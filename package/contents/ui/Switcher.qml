@@ -1,5 +1,8 @@
 // Oh My Switcher: see README.md. Loaded by main.qml, which gives the
 // `tabBox` id.
+// The linter misses that id, the properties of items created at runtime, and
+// org.kde.kwin, which only KWin registers:
+// qmllint disable import unqualified missing-property
 import QtQuick
 import org.kde.plasma.core as PlasmaCore
 import org.kde.kwin as KWin
@@ -9,13 +12,8 @@ Item {
 
     // Apps shown first, in this order: desktop file id or window class,
     // case ignored. The other apps follow, sorted by name.
-    readonly property var pinnedApps: [
-        "firefox",
-        "com.mitchellh.ghostty",
-        "jetbrains-idea",
-        "com.anthropic.Claude",
-        "github", // GitHub Copilot's window class
-    ]
+    // "github" is GitHub Copilot's window class.
+    readonly property var pinnedApps: ["firefox", "com.mitchellh.ghostty", "jetbrains-idea", "com.anthropic.Claude", "github"]
     // Where the list is centered, as a fraction of the screen width
     readonly property real horizontalPosition: 2 / 3
 
@@ -64,16 +62,16 @@ Item {
                 app: ids.join("/"),
                 rank: rowRank,
                 // Each group gets a block of its own
-                group: rowRank < pinnedApps.length ? "pinned" : "others",
+                group: rowRank < pinnedApps.length ? "pinned" : "others"
             });
         }
-        list.sort((a, b) => a.rank - b.rank
-            || a.app.localeCompare(b.app)
-            || a.caption.localeCompare(b.caption));
+        list.sort((a, b) => a.rank - b.rank || a.app.localeCompare(b.app) || a.caption.localeCompare(b.caption));
         // KWin's model is in most-recently-used order: 0 is the active
         // window, 1 the previous one.
         const previous = list.find(r => r.modelIndex === (collector.count > 1 ? 1 : 0));
-        rows = previous ? [Object.assign({}, previous, { group: "previous" })].concat(list) : list;
+        rows = previous ? [Object.assign({}, previous, {
+                group: "previous"
+            })].concat(list) : list;
     }
 
     function selectVisual(v) {
@@ -129,7 +127,9 @@ Item {
         if (rows.length > 0) {
             selectVisual(0);
         }
-        Qt.callLater(() => { navStarted = true; });
+        Qt.callLater(() => {
+            navStarted = true;
+        });
     }
 
     Instantiator {
@@ -198,7 +198,7 @@ Item {
         }
 
         onSceneGraphError: () => {
-            // This slot is intentionally left blank, otherwise QtQuick may post a qFatal() message on a graphics reset.
+        // This slot is intentionally left blank, otherwise QtQuick may post a qFatal() message on a graphics reset.
         }
     }
 }

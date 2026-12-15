@@ -10,13 +10,49 @@ Window {
     id: window
 
     readonly property var windows: [
-        { caption: "For You | Mixcloud — Mozilla Firefox", icon: "firefox", app: "firefox", group: "pinned" },
-        { caption: "~", icon: "com.mitchellh.ghostty", app: "com.mitchellh.ghostty", group: "pinned" },
-        { caption: "voicy – src/main.rs", icon: "intellij-idea", app: "jetbrains-idea", group: "pinned" },
-        { caption: "Claude", icon: "claude", app: "com.anthropic.Claude", group: "pinned" },
-        { caption: "Documents — Dolphin", icon: "system-file-manager", app: "org.kde.dolphin", group: "others" },
-        { caption: "Unsaved* — Spectacle", icon: "spectacle", app: "org.kde.spectacle", group: "others", minimized: true },
-        { caption: "Task Switcher — System Settings", icon: "systemsettings", app: "systemsettings", group: "others" },
+        {
+            caption: "For You | Mixcloud — Mozilla Firefox",
+            icon: "firefox",
+            app: "firefox",
+            group: "pinned"
+        },
+        {
+            caption: "~",
+            icon: "com.mitchellh.ghostty",
+            app: "com.mitchellh.ghostty",
+            group: "pinned"
+        },
+        {
+            caption: "voicy – src/main.rs",
+            icon: "intellij-idea",
+            app: "jetbrains-idea",
+            group: "pinned"
+        },
+        {
+            caption: "Claude",
+            icon: "claude",
+            app: "com.anthropic.Claude",
+            group: "pinned"
+        },
+        {
+            caption: "Documents — Dolphin",
+            icon: "system-file-manager",
+            app: "org.kde.dolphin",
+            group: "others"
+        },
+        {
+            caption: "Unsaved* — Spectacle",
+            icon: "spectacle",
+            app: "org.kde.spectacle",
+            group: "others",
+            minimized: true
+        },
+        {
+            caption: "Task Switcher — System Settings",
+            icon: "systemsettings",
+            app: "systemsettings",
+            group: "others"
+        },
     ]
 
     width: view.width + 100
@@ -33,7 +69,9 @@ Window {
         height: implicitHeight
         focus: true
         // The previous window first, then the stable list
-        rows: [Object.assign({}, window.windows[1], { group: "previous" })].concat(window.windows)
+        rows: [Object.assign({}, window.windows[1], {
+                group: "previous"
+            })].concat(window.windows)
         currentIndex: 0
         onClicked: index => currentIndex = index
 

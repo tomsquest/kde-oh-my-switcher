@@ -1,3 +1,5 @@
+// KWin only registers org.kde.kwin at runtime, qmllint cannot find it:
+// qmllint disable import unqualified missing-property
 import QtQuick
 import org.kde.kwin as KWin
 

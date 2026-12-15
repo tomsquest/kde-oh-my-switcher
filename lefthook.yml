@@ -1,0 +1,11 @@
+pre-commit:
+  piped: true
+  jobs:
+    - name: format
+      glob: "*.qml"
+      run: /usr/lib/qt6/bin/qmlformat --inplace {staged_files}
+      stage_fixed: true
+    - name: lint
+      glob: "*.qml"
+      # Without --max-warnings, qmllint succeeds whatever it finds
+      run: /usr/lib/qt6/bin/qmllint --max-warnings 0 {staged_files}
