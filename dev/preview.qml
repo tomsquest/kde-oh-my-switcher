@@ -68,6 +68,12 @@ Window {
             app: "com.anthropic.Claude",
             key: "C"
         },
+        {
+            app: "org.kde.kcalc",
+            key: "K",
+            caption: "KCalc",
+            icon: "accessories-calculator"
+        },
     ]
 
     width: view.width + 100
@@ -93,13 +99,12 @@ Window {
         onClicked: index => currentIndex = index
 
         Keys.onPressed: event => {
-            const n = rows.length;
             if (event.key === Qt.Key_Escape) {
                 Qt.quit();
             } else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Down) {
-                currentIndex = (currentIndex + 1) % n;
+                currentIndex = Logic.nextRow(rows, currentIndex, 1);
             } else if (event.key === Qt.Key_Backtab || event.key === Qt.Key_Up) {
-                currentIndex = (currentIndex - 1 + n) % n;
+                currentIndex = Logic.nextRow(rows, currentIndex, -1);
             } else if (Logic.rowForKey(rows, event.key) !== -1) {
                 currentIndex = Logic.rowForKey(rows, event.key);
             } else {

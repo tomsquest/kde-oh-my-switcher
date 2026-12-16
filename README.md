@@ -57,6 +57,9 @@ github=github
 github=GitHub Copilot
 ```
 
+An app with its own letter stays in the list while closed, dimmed: its letter or
+a click launches it, and moving through the list skips it.
+
 When an app with its own letter has several windows, the oldest one gets it, and
 the others get one of `keys`. Its letter stays reserved while the app is closed:
 put enough other letters in `keys`, or the last rows have none. Do not use the letter of the shortcut that opens

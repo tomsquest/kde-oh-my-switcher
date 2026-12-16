@@ -61,23 +61,38 @@ KWin.TabBoxSwitcher {
                 order: order
             });
         }
-        rows = Logic.buildRows(windows, config.pinned, config.keys);
+        const pinned = config.pinned.map(item => {
+            const info = launcher.item?.infoOf(config.desktopIdFor(item.app));
+            return Object.assign({
+                caption: info?.name,
+                icon: config.iconFor([item.app]) || info?.iconName
+            }, item);
+        });
+        rows = Logic.buildRows(windows, pinned, config.keys);
     }
 
+    // undefined: no window to select
     function selectVisual(v) {
-        visualIndex = v;
+        visualIndex = v ?? -1;
+        if (v === undefined) {
+            return;
+        }
         lastSetIndex = rows[v].modelIndex;
         tabBox.currentIndex = lastSetIndex;
     }
 
     // Select first: otherwise KWin's index change would be taken for a step
     function activate(v) {
+        if (rows[v].modelIndex === -1) {
+            launch(rows[v].app);
+            return;
+        }
         selectVisual(v);
         tabBox.model.activate(rows[v].modelIndex);
     }
 
-    // The letter of a pinned app without a row: launch it, or go to its oldest
-    // window when KWin left it out of the list, as on another desktop
+    // A pinned app without a window in the list: launch it, or go to its oldest
+    // window when KWin left it out, as on another desktop
     function launch(app) {
         const windows = Array.from(KWin.Workspace.windows); // qmllint disable unqualified
         const open = windows.find(w => w.normalWindow && !w.skipSwitcher && Logic.isApp(idsOf(w), app));
@@ -100,10 +115,7 @@ KWin.TabBoxSwitcher {
     }
 
     function step(delta) {
-        const n = rows.length;
-        if (n > 0) {
-            selectVisual((visualIndex + delta + n) % n);
-        }
+        selectVisual(Logic.nextRow(rows, visualIndex, delta));
     }
 
     onCurrentIndexChanged: {
@@ -131,10 +143,9 @@ KWin.TabBoxSwitcher {
     function open() {
         config.load();
         rebuild();
-        if (rows.length > 0) {
-            // A window without a row: fewer rows than KWin has windows
-            selectVisual(Math.min(Logic.initialRow(tabBox.currentIndex, collector.count), rows.length - 1));
-        }
+        const indexes = Logic.windowRows(rows);
+        // A window without a row: fewer rows than KWin has windows
+        selectVisual(indexes[Math.min(Logic.initialRow(tabBox.currentIndex, collector.count), indexes.length - 1)]);
         Qt.callLater(() => {
             navStarted = true;
         });
@@ -152,9 +163,7 @@ KWin.TabBoxSwitcher {
         }
         const selected = rows[visualIndex];
         rebuild();
-        if (rows.length > 0) {
-            selectVisual(Logic.rowAfterRebuild(rows, selected, visualIndex));
-        }
+        selectVisual(Logic.rowAfterRebuild(rows, selected, visualIndex));
         navStarted = true;
     }
 
@@ -205,15 +214,12 @@ KWin.TabBoxSwitcher {
 
             Keys.onPressed: event => {
                 const row = Logic.rowForKey(tabBox.rows, event.key);
-                const pinned = Logic.pinnedForKey(config.pinned, event.key);
                 if (event.key === Qt.Key_Up) {
                     tabBox.step(-1);
                 } else if (event.key === Qt.Key_Down) {
                     tabBox.step(1);
                 } else if (row !== -1) {
                     tabBox.activate(row);
-                } else if (pinned) {
-                    tabBox.launch(pinned.app);
                 } else {
                     return;
                 }

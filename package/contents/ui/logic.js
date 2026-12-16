@@ -6,10 +6,11 @@
 //   windows: [{id, caption, icon, minimized, ids, order}], ids being the
 //            desktop file id and the window class, and order the place among
 //            the windows of the same app. null: no row for this index
-//   pinned: [{app, key}], the apps shown first: an id, case ignored, and the
-//           app's own letter, or ""
+//   pinned: [{app, key, caption, icon}], the apps shown first: an id, case
+//           ignored, the app's own letter, or "", and what to show while closed
 //   keys: the letters of the other rows, in order
-// Returns [{modelIndex, id, caption, icon, minimized, group, key}], and the sort keys.
+// Returns [{modelIndex, id, app, caption, icon, minimized, group, key}], and the
+// sort keys. modelIndex is -1 for a closed app: its letter launches it.
 // Rows 1..n: the stable list. Row 0: the previous window, which is also
 // somewhere in the stable list.
 function buildRows(windows, pinned, keys) {
@@ -31,13 +32,28 @@ function buildRows(windows, pinned, keys) {
             group: found === -1 ? "others" : "pinned"
         };
     }).filter(row => row);
+    pinned.forEach((item, rank) => {
+        if (item.key && !list.some(row => row.rank === rank)) {
+            list.push({
+                modelIndex: -1,
+                id: "",
+                caption: item.caption ?? item.app,
+                icon: item.icon ?? item.app,
+                minimized: false,
+                app: item.app,
+                order: 0,
+                rank: rank,
+                group: "pinned"
+            });
+        }
+    });
     // Not by caption: it changes, and the windows would change places. A pinned
     // app may have windows with several ids: only by age, for its letter to stay
     // on the oldest one.
     const byApp = (a, b) => a.group === "pinned" ? 0 : a.app.localeCompare(b.app);
     list.sort((a, b) => a.rank - b.rank || byApp(a, b) || a.order - b.order);
     assignKeys(list, pinned, keys);
-    const previous = list.find(row => row.modelIndex === 1) ?? list[0];
+    const previous = list.find(row => row.modelIndex === 1) ?? list.find(row => row.modelIndex !== -1);
     return previous ? [Object.assign({}, previous, { group: "previous", key: "" })].concat(list) : list;
 }
 
@@ -70,7 +86,20 @@ function groupRows(rows) {
     return result;
 }
 
-// The row to select on opening, from KWin's index: KWin starts from the active
+// The indexes of the rows with a window. The others cannot be selected: KWin
+// always goes to a window when the shortcut is released.
+function windowRows(rows) {
+    return Array.from(rows.keys()).filter(i => rows[i].modelIndex !== -1);
+}
+
+// The row one step away, around the ends, or undefined without any window
+function nextRow(rows, index, delta) {
+    const indexes = windowRows(rows);
+    const n = indexes.length;
+    return indexes[(indexes.indexOf(index) + delta + n) % n];
+}
+
+// The row to select on opening, among the ones with a window, from KWin's index: KWin starts from the active
 // window, 0, and shows the list a little later, maybe after several steps. Past
 // the middle, they went backward. With three windows, two steps forward and one
 // backward land on the same index: take it as backward.
@@ -82,10 +111,14 @@ function initialRow(index, count) {
 }
 
 // Where the selected row is after a rebuild. The first row stays the first one,
-// and a row that is gone leaves its place to the next one.
+// and a row that is gone leaves its place to the next one with a window.
 function rowAfterRebuild(rows, selected, index) {
     const row = rows.findIndex((r, i) => r.id === selected?.id && i > 0);
-    return index > 0 && row !== -1 ? row : Math.min(Math.max(0, index), rows.length - 1);
+    if (index > 0 && row !== -1) {
+        return row;
+    }
+    const indexes = windowRows(rows);
+    return indexes.find(i => i >= index) ?? indexes[indexes.length - 1];
 }
 
 function clamp(value, min, max) {
@@ -98,21 +131,9 @@ function stepDirection(from, to, count) {
     return count > 2 && (to - from + count) % count === count - 1 ? -1 : 1;
 }
 
-// The letter of a Qt key code, or ""
-function letterOf(key) {
-    return key >= 0x41 && key <= 0x5a ? String.fromCharCode(key) : "";
-}
-
-// The row a key selects, or -1
+// The row a Qt key code selects, or -1
 function rowForKey(rows, key) {
-    const letter = letterOf(key);
-    return letter === "" ? -1 : rows.findIndex(row => row.key === letter);
-}
-
-// The pinned app a key launches when it selects no row, or undefined
-function pinnedForKey(pinned, key) {
-    const letter = letterOf(key);
-    return letter === "" ? undefined : pinned.find(item => item.key === letter);
+    return key >= 0x41 && key <= 0x5a ? rows.findIndex(row => row.key === String.fromCharCode(key)) : -1;
 }
 
 // The one of these desktop files that has this name, with or without its

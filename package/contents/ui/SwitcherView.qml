@@ -17,7 +17,8 @@ import "logic.js" as Logic
 Item {
     id: view
 
-    // {caption, icon, minimized, group, key}, in display order
+    // {caption, icon, minimized, modelIndex, group, key}, in display order.
+    // modelIndex is -1 for a closed app
     property var rows: []
     property int currentIndex: -1
     property real zoom: 1
@@ -148,12 +149,12 @@ Item {
                                     leftMargin: 3 * view.padding
                                     rightMargin: 2 * view.padding
                                 }
-                                opacity: rowItem.row.minimized ? 0.6 : 1.0
+                                opacity: rowItem.row.modelIndex === -1 ? 0.4 : rowItem.row.minimized ? 0.6 : 1.0
                                 spacing: 2 * Kirigami.Units.smallSpacing
 
                                 // The shortcut, as a keycap
                                 Rectangle {
-                                    readonly property string key: rowItem.rowIndex === 0 ? "↩" : rowItem.row.key.toLowerCase()
+                                    readonly property string key: rowItem.row.group === "previous" ? "↩" : rowItem.row.key.toLowerCase()
 
                                     // Hidden, not removed: the icons stay aligned
                                     opacity: key !== "" ? 1 : 0

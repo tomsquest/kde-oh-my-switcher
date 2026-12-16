@@ -126,17 +126,17 @@ TestCase {
 
     function test_pinnedKeys() {
         const keys = windows => build(windows, ["p:P", "q", "closed:C"], "JCKL").map(row => row.key);
-        // p, q, a: C stays for the closed app
-        compare(keys([win("a"), win("p"), win("q")]), ["", "P", "J", "K"]);
-        // The oldest p, p, q, a
-        compare(keys([win("a"), win("p", "new", 2), win("p", "old", 1), win("q")]), ["", "P", "J", "K", "L"]);
+        // p, q, closed, a
+        compare(keys([win("a"), win("p"), win("q")]), ["", "P", "J", "C", "K"]);
+        // The oldest p, p, q, closed, a
+        compare(keys([win("a"), win("p", "new", 2), win("p", "old", 1), win("q")]), ["", "P", "J", "K", "C", "L"]);
         // The oldest p, even with several ids
         const older = win("z", "older", 1), newer = win("b", "newer", 2);
         older.ids.push("p");
         newer.ids.push("p");
         compare(captions(build([win("a"), newer, older], ["p:P"])), "newer older newer a");
         // The same letter whatever the other windows
-        compare(keys([win("a"), win("closed"), win("q")]), ["", "J", "C", "K"]);
+        compare(keys([win("a"), win("closed"), win("q")]), ["", "P", "J", "C", "K"]);
     }
 
     function test_rowForKey() {
@@ -147,20 +147,48 @@ TestCase {
         compare(Logic.rowForKey(rows, Qt.Key_Escape), -1);
     }
 
-    function test_pinnedForKey() {
+    function test_closedApp() {
+        const rows = build([win("a"), win("z")], ["y:Y", "z", "x"]);
+        // In its place, but never as the previous window. Not without a letter:
+        // nothing could launch it
+        compare(captions(rows), "z y z a");
+        compare(rows.map(row => row.modelIndex), [1, -1, 1, 0]);
+        compare(Logic.rowForKey(rows, Qt.Key_Y), 1);
+        compare(captions(build([win("a")], ["y:Y"])), "a y a");
+        // Nothing but closed apps
+        compare(captions(build([], ["y:Y"])), "y");
+    }
+
+    function test_closedAppCaption() {
         const pinned = [
             {
-                app: "none",
-                key: ""
-            },
-            {
-                app: "firefox",
-                key: "F"
-            },
+                app: "github",
+                key: "H",
+                caption: "GitHub Copilot",
+                icon: "copilot"
+            }
         ];
-        compare(Logic.pinnedForKey(pinned, Qt.Key_F).app, "firefox");
-        compare(Logic.pinnedForKey(pinned, Qt.Key_G), undefined);
-        compare(Logic.pinnedForKey(pinned, Qt.Key_Escape), undefined);
+        const row = Logic.buildRows([], pinned, "")[0];
+        compare(row.caption, "GitHub Copilot");
+        compare(row.icon, "copilot");
+        compare(row.app, "github");
+    }
+
+    function test_nextRowSkipsClosedApps() {
+        const rows = build([win("a"), win("z")], ["y:Y", "z"]);
+        compare(captions(rows), "z y z a");
+        compare(Logic.nextRow(rows, 0, 1), 2);
+        compare(Logic.nextRow(rows, 2, -1), 0);
+        compare(Logic.nextRow(rows, 3, 1), 0);
+        compare(Logic.nextRow(rows, 0, -1), 3);
+        compare(Logic.nextRow(build([], ["y:Y"]), -1, 1), undefined);
+    }
+
+    // The last window of a pinned app closes while selected: not its closed row
+    function test_rowAfterRebuildSkipsClosedApps() {
+        const rows = build([win("a"), win("z")], ["y:Y", "z"]);
+        compare(Logic.rowAfterRebuild(rows, win("y"), 1), 2);
+        compare(Logic.rowAfterRebuild(build([], ["y:Y"]), win("y"), 1), undefined);
     }
 
     function test_isApp() {
