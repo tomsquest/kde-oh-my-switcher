@@ -12,7 +12,12 @@ A KWin window switcher (Alt+Tab layout) for KDE Plasma 6: a compact vertical lis
 
 ## Install
 
-Link the package into KWin's layouts:
+From the [KDE Store](https://store.kde.org/p/2384693/): in System Settings >
+Window Management > Task Switcher, click "Get New Task Switchers…" and search
+for "Oh My Switcher".
+
+Or from this repository, to follow its latest version: link the package into
+KWin's layouts.
 
 ```bash
 mkdir -p ~/.local/share/kwin/tabbox
@@ -128,4 +133,5 @@ On the [KDE Store](https://store.kde.org), where System Settings finds it with "
    https://store.kde.org/product/add: logged out, the store shows no upload button.
 3. Category: "KWin Switching Layouts" (Plasma 6). Upload the archive, and
    `screenshots/oh-my-switcher.png` as the picture.
-4. For a new version: upload the new archive to the same product.
+4. For a new version: upload the new archive to the same product,
+   https://store.kde.org/p/2384693/.
