@@ -10,6 +10,8 @@
     "Icon": "preferences-system-windows-switcher-compact",
     "Id": "oh-my-switcher",
     "License": "MIT",
-    "Name": "Oh My Switcher"
+    "Name": "Oh My Switcher",
+    "Version": "1.0.0",
+    "Website": "https://github.com/tomsquest/kde-oh-my-switcher"
   }
 }

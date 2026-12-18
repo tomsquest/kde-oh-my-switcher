@@ -117,3 +117,15 @@ On commit, lefthook runs `qmlformat`, `qmllint` and the tests of `tests/`. On al
 ```bash
 lefthook run pre-commit --all-files
 ```
+
+### Release
+
+On the [KDE Store](https://store.kde.org), where System Settings finds it with "Get New…":
+
+1. Raise `Version` in `package/metadata.json`, commit, then run `dev/release.sh`:
+   it writes `dist/oh-my-switcher-<version>.tar.gz`.
+2. Log in to the store (an opendesktop.org account, or with GitHub), then go to
+   https://store.kde.org/product/add: logged out, the store shows no upload button.
+3. Category: "KWin Switching Layouts" (Plasma 6). Upload the archive, and
+   `screenshots/oh-my-switcher.png` as the picture.
+4. For a new version: upload the new archive to the same product.
