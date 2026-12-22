@@ -68,7 +68,7 @@ KWin.TabBoxSwitcher {
                 icon: config.iconFor([item.app]) || info?.iconName
             }, item);
         });
-        rows = Logic.buildRows(windows, pinned, config.keys);
+        rows = Logic.buildRows(windows, pinned, config.keys, config.pinnedLast);
     }
 
     // undefined: no window to select

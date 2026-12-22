@@ -9,9 +9,11 @@ QtObject {
     property alias location: store.location
 
     // Apps shown first, in this order: desktop file id or window class,
-    // case ignored. The other apps follow, sorted by name.
+    // case ignored. The other apps follow, sorted by name, or come before with
+    // pinnedLast.
     // [{app, key}], key being the app's own letter, or ""
     readonly property var pinned: parsePinned()
+    readonly property bool pinnedLast: flag("pinnedLast", false)
     // The letters of the other rows, in order. By default the right hand, home
     // row first: the same keys on QWERTY, AZERTY and QWERTZ.
     readonly property string keys: letters("keys", "JKLHUIOPN")
@@ -47,6 +49,15 @@ QtObject {
             return fallback;
         }
         return Logic.clamp(value, min, max);
+    }
+
+    function flag(key, fallback) {
+        const text = String(read(key, fallback)).trim().toLowerCase();
+        if (text !== "true" && text !== "false") {
+            warn(key + " is not true or false: " + text);
+            return fallback;
+        }
+        return text === "true";
     }
 
     // "app" or "app:letter". An app id may contain ":" too: more than two

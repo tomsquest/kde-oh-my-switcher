@@ -6,14 +6,17 @@
 //   windows: [{id, caption, icon, minimized, ids, order}], ids being the
 //            desktop file id and the window class, and order the place among
 //            the windows of the same app. null: no row for this index
-//   pinned: [{app, key, caption, icon}], the apps shown first: an id, case
-//           ignored, the app's own letter, or "", and what to show while closed
+//   pinned: [{app, key, caption, icon}], the apps with a place of their own: an
+//           id, case ignored, the app's own letter, or "", and what to show
+//           while closed
 //   keys: the letters of the other rows, in order
+//   pinnedLast: the pinned apps after the others, instead of before
 // Returns [{modelIndex, id, app, caption, icon, minimized, group, key}], and the
 // sort keys. modelIndex is -1 for a closed app: its letter launches it.
 // Rows 1..n: the stable list. Row 0: the previous window, which is also
 // somewhere in the stable list.
-function buildRows(windows, pinned, keys) {
+function buildRows(windows, pinned, keys, pinnedLast) {
+    const othersRank = pinnedLast ? -1 : pinned.length;
     const list = windows.map((w, i) => {
         if (!w) {
             return null;
@@ -27,7 +30,7 @@ function buildRows(windows, pinned, keys) {
             minimized: w.minimized,
             app: w.ids.join("/"),
             order: w.order,
-            rank: found === -1 ? pinned.length : found,
+            rank: found === -1 ? othersRank : found,
             // Each group gets a block of its own
             group: found === -1 ? "others" : "pinned"
         };

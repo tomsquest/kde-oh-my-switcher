@@ -2,7 +2,7 @@
 
 A KWin window switcher (Alt+Tab layout) for KDE Plasma 6: a compact vertical list where windows keep their place.
 
-- **Windows in a stable order**: pinned apps first, then the others by name. The windows of an app go from the oldest to the newest.
+- **Windows in a stable order**: pinned apps first, then the others by name, or the other way around. The windows of an app go from the oldest to the newest.
 - **First row**: the previous window, selected on opening. A single Alt+Tab still goes back to it.
 - **One key per row**: press it to jump to that window, or give an app its own letter.
 
@@ -42,6 +42,8 @@ An edit applies the next time the switcher opens.
 ; Default: none
 ; With app:letter, the letter always leads to this app, and launches it when it has no window
 pinnedApps=firefox:f, com.mitchellh.ghostty:t, org.kde.dolphin
+; true: the pinned apps come after the other windows, instead of before
+pinnedLast=false
 ; The letters of the other rows, from top to bottom. 
 ; Default: the right hand, home row first. 
 ; For Colemak: neiohluymkj

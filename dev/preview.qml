@@ -94,7 +94,7 @@ Window {
         width: implicitWidth
         height: implicitHeight
         focus: true
-        rows: Logic.buildRows(window.windows, window.pinned, config.keys)
+        rows: Logic.buildRows(window.windows, window.pinned, config.keys, config.pinnedLast)
         currentIndex: 0
         onClicked: index => currentIndex = index
 

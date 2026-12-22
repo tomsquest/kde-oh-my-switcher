@@ -24,6 +24,7 @@ TestCase {
     function test_defaultsWithoutFile() {
         const config = load("missing");
         compare(config.pinned, []);
+        compare(config.pinnedLast, false);
         compare(config.keys, "JKLHUIOPN");
         compare(config.horizontalPosition, 0.5);
         compare(config.zoom, 1);
@@ -33,6 +34,7 @@ TestCase {
     function test_values() {
         const config = load("config-full.ini");
         compare(pinned(config), ["firefox:F", "com.mitchellh.ghostty:T", "org.kde.dolphin:"]);
+        compare(config.pinnedLast, true);
         compare(config.keys, "NEIO");
         compare(config.horizontalPosition, 0.67);
         compare(config.zoom, 1.25);
@@ -48,16 +50,18 @@ TestCase {
         compare(config.zoom, 1);
     }
 
-    // Both warn, rather than apply half of the value
+    // They all warn, rather than apply half of the value
     function test_invalidValues() {
         ignoreWarning(/zoom is not a number: 1,5/);
         ignoreWarning(/horizontalPosition is not a number: 2\/3/);
+        ignoreWarning(/pinnedLast is not true or false: yes/);
         ignoreWarning(/keys takes letters/);
         ignoreWarning(/pinnedApps takes one letter.*b:a$/);
         ignoreWarning(/pinnedApps takes one letter.*c:12$/);
         const config = load("config-invalid.ini");
         compare(config.zoom, 1);
         compare(config.horizontalPosition, 0.5);
+        compare(config.pinnedLast, false);
         compare(config.keys, "NE");
         compare(pinned(config), ["a:A", "b:", "c:", "d:B", "my:app:", "my:app:X"]);
     }

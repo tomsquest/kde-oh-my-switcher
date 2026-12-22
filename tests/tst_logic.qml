@@ -17,11 +17,11 @@ TestCase {
     }
 
     // From "app" or "app:letter"
-    function build(windows, pinned, keys) {
+    function build(windows, pinned, keys, pinnedLast) {
         return Logic.buildRows(windows, (pinned ?? []).map(text => ({
                     app: text.split(":")[0],
                     key: text.split(":")[1] ?? ""
-                })), keys ?? "");
+                })), keys ?? "", pinnedLast);
     }
 
     function captions(rows) {
@@ -38,6 +38,15 @@ TestCase {
         const rows = build([win("a"), win("b"), win("Y"), win("z")], ["z", "y"]);
         compare(captions(rows), "b z Y a b");
         compare(rows.map(row => row.group), ["previous", "pinned", "pinned", "others", "others"]);
+    }
+
+    function test_pinnedAppsLast() {
+        const rows = build([win("a"), win("b"), win("Y"), win("z")], ["z:Z", "closed:C", "y"], "JKL", true);
+        compare(captions(rows), "b a b z closed Y");
+        compare(rows.map(row => row.group), ["previous", "others", "others", "pinned", "pinned", "pinned"]);
+        compare(rows.map(row => row.key), ["", "J", "K", "Z", "C", "L"]);
+        // Only pinned apps
+        compare(captions(build([win("y"), win("z")], ["z", "y"], "", true)), "z z y");
     }
 
     function test_pinnedByAnyId() {
